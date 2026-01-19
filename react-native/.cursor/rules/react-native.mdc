@@ -1,0 +1,119 @@
+---
+description: React Native best practices for building cross-platform mobile apps
+globs: **/*.{tsx,ts,jsx,js}
+alwaysApply: false
+---
+
+# React Native Best Practices
+
+## Core Rules
+
+1. **Text must be in `<Text>` components** - Raw strings cause crashes
+2. **Flexbox defaults differ from web** - `flexDirection: 'column'`, `flexShrink: 0`
+3. **Use StyleSheet.create()** - Not inline objects for performance
+4. **Network images need dimensions** - Always specify width and height
+5. **Static images use require()** - `source={require('./image.png')}`
+6. **FlatList for large lists** - Not ScrollView
+7. **Always set `useNativeDriver: true`** - For animations when possible
+8. **Test in release builds** - Dev mode significantly impacts performance
+
+## Quick Patterns
+
+### Component Structure
+```tsx
+import {View, Text, StyleSheet} from 'react-native';
+
+function MyComponent({title}: {title: string}) {
+  return (
+    <View style={styles.container}>
+      <Text style={styles.text}>{title}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {flex: 1, padding: 16},
+  text: {fontSize: 16},
+});
+```
+
+### Platform-Specific Code
+```tsx
+import {Platform} from 'react-native';
+
+const styles = StyleSheet.create({
+  container: {
+    paddingTop: Platform.OS === 'ios' ? 20 : 0,
+    ...Platform.select({
+      ios: {shadowColor: 'black'},
+      android: {elevation: 4},
+    }),
+  },
+});
+```
+
+### FlatList with Optimization
+```tsx
+<FlatList
+  data={data}
+  renderItem={({item}) => <Item {...item} />}
+  keyExtractor={item => item.id}
+  getItemLayout={(data, index) => ({
+    length: ITEM_HEIGHT,
+    offset: ITEM_HEIGHT * index,
+    index,
+  })}
+  extraData={selectedId}
+/>
+```
+
+### Animated with Native Driver
+```tsx
+const fadeAnim = useRef(new Animated.Value(0)).current;
+
+useEffect(() => {
+  Animated.timing(fadeAnim, {
+    toValue: 1,
+    duration: 300,
+    useNativeDriver: true,
+  }).start();
+}, []);
+
+<Animated.View style={{opacity: fadeAnim}} />
+```
+
+## Common Mistakes to Avoid
+
+- Never nest FlatList inside ScrollView
+- Never use dynamic require() paths for images
+- Never animate layout props with native driver (width, height, margin)
+- Never forget extraData prop when FlatList depends on external state
+- Remove console.log in production builds
+
+## Navigation (React Navigation)
+
+```tsx
+import {useNavigation} from '@react-navigation/native';
+
+function Screen() {
+  const navigation = useNavigation();
+  return (
+    <Button
+      title="Go"
+      onPress={() => navigation.navigate('Details', {id: 1})}
+    />
+  );
+}
+```
+
+## Safe Area Handling
+
+```tsx
+import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context';
+
+<SafeAreaProvider>
+  <SafeAreaView style={{flex: 1}}>
+    {/* Content */}
+  </SafeAreaView>
+</SafeAreaProvider>
+```
